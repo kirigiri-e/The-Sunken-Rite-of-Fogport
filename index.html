@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>《霧港鎮的舊日祭典 2.0》The Sunken Rite of Fogport</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Serif TC & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        abyss: '#060e17',      // 深海玄青
+                        slateblue: '#102436',  // 石板藍
+                        mist: '#c8dce8',       // 冰霧銀
+                        amberwarn: '#b8985a',  // 暗金
+                        crimson: '#8f2a2a',    // 深緋紅
+                    },
+                    fontFamily: {
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 基礎深海氛圍背景與文字 */
+        body {
+            background-color: #060e17;
+            color: #c8dce8;
+            font-family: "Noto Sans TC", sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* 微弱流動迷霧動畫層 */
+        .fog-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                radial-gradient(circle at 18% 28%, rgba(16, 36, 54, 0.72) 0%, transparent 52%),
+                radial-gradient(circle at 82% 72%, rgba(143, 42, 42, 0.16) 0%, transparent 48%),
+                radial-gradient(circle at 50% 8%, rgba(200, 220, 232, 0.08) 0%, transparent 42%);
+            animation: mistDrift 20s ease-in-out infinite alternate;
+        }
+
+        @keyframes mistDrift {
+            0% { transform: scale(1) translate(0, 0); opacity: 0.78; }
+            50% { transform: scale(1.06) translate(-1.5%, 1%); opacity: 0.95; }
+            100% { transform: scale(1.02) translate(1.5%, -1%); opacity: 0.82; }
+        }
+
+        /* 克蘇魯玻璃擬態卡片 */
+        .eldritch-card {
+            background: linear-gradient(165deg, rgba(16, 36, 54, 0.90) 0%, rgba(6, 14, 23, 0.96) 100%);
+            border: 1px solid rgba(200, 220, 232, 0.14);
+            box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(200, 220, 232, 0.08);
+            backdrop-filter: blur(8px);
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .eldritch-card:hover {
+            border-color: rgba(184, 152, 90, 0.50);
+            box-shadow: 0 16px 38px -10px rgba(0, 0, 0, 0.9), 0 0 20px rgba(184, 152, 90, 0.14);
+        }
+
+        /* 標題裝飾線 */
+        .section-title::after {
+            content: "";
+            display: block;
+            width: 88px;
+            height: 2px;
+            margin: 14px auto 0;
+            background: linear-gradient(90deg, transparent, #b8985a, transparent);
+        }
+
+        /* 自訂厄運值滑桿 (16 → 0 橙→黃→紅) */
+        input[type="range"].doom-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 12px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #b91c1c 0%, #8f2a2a 38%, #d4a359 68%, #d97706 100%);
+            outline: none;
+            border: 1px solid rgba(200, 220, 232, 0.25);
+        }
+
+        input[type="range"].doom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #060e17;
+            border: 3px solid #b8985a;
+            box-shadow: 0 0 14px rgba(184, 152, 90, 0.78);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].doom-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* 手風琴平滑展開動畫 */
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, opacity 0.4s ease;
+            opacity: 0;
+        }
+        .accordion-item.active .accordion-content {
+            max-height: 760px;
+            opacity: 1;
+        }
+        .accordion-item.active .accordion-icon {
+            transform: rotate(180deg);
+        }
+        .accordion-icon {
+            transition: transform 0.3s ease;
+        }
+
+        /* =========================================================
+           純靜態圖片路徑讀取槽 (.img-slot)
+           直接讀取 IMAGES/ 相對路徑，無上傳與拖放檔案功能
+           ========================================================= */
+        .img-slot {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: linear-gradient(155deg, rgba(16, 36, 54, 0.88) 0%, rgba(6, 14, 23, 0.96) 100%);
+            border: 1.5px dashed rgba(184, 152, 90, 0.50);
+            color: #c8dce8;
+            overflow: hidden;
+            cursor: default;
+        }
+
+        .img-slot::before,
+        .img-slot::after {
+            content: "";
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-color: rgba(184, 152, 90, 0.85);
+            border-style: solid;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .img-slot::before {
+            top: 6px;
+            left: 6px;
+            border-width: 2px 0 0 2px;
+        }
+
+        .img-slot::after {
+            bottom: 6px;
+            right: 6px;
+            border-width: 0 2px 2px 0;
+        }
+
+        .img-slot.has-image {
+            border-style: solid;
+            border-color: rgba(184, 152, 90, 0.65);
+        }
+
+        .img-slot img.slot-preview-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+
+        .img-slot .slot-placeholder-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+
+        .img-slot.has-image .slot-placeholder-content {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* 16:9 橫幅空間：預設完整顯示全圖，支援滑鼠/觸控拖拉與縮放 */
+        .img-slot.pannable {
+            cursor: grab;
+            touch-action: none;
+            background-color: #040910;
+        }
+
+        .img-slot.pannable:active {
+            cursor: grabbing;
+        }
+
+        .img-slot.pannable img.slot-preview-img {
+            object-fit: contain;
+            transform-origin: center center;
+            transition: none;
+            user-select: none;
+            -webkit-user-drag: none;
+            will-change: transform;
+        }
+
+        /* 角色立繪底部漸變遮罩 */
+        .char-portrait-fade {
+            background: linear-gradient(to bottom, rgba(6, 14, 23, 0) 55%, rgba(11, 22, 34, 0.96) 100%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Filter 按鈕啟用樣式 */
+        .filter-btn.is-active {
+            border-color: #38bdf8;
+            background-color: rgba(12, 74, 110, 0.72);
+            color: #f0f9ff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+        }
+    </style>
+</head>
+<body class="relative antialiased selection:bg-amberwarn/30 selection:text-mist">
+
+    <!-- 背景迷霧動畫層 -->
+    <div class="fog-layer"></div>
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-50 border-b border-mist/10 bg-abyss/90 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="#hero" class="flex items-center gap-2.5 group">
+                <svg class="w-7 h-7 text-amberwarn group-hover:rotate-12 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 3v3m0 12v3M3 12h3m12 0h3" />
+                    <path d="M12 8c-2.5 2-2.5 6 0 8 2.5-2 2.5-6 0-8z" />
+                    <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+                </svg>
+                <span class="font-serif font-bold tracking-wider text-mist text-sm sm:text-base">
+                    霧港鎮的舊日祭典 <span class="text-amberwarn">2.0</span>
+                </span>
+            </a>
+
+            <!-- 桌面導覽 -->
+            <nav class="hidden lg:flex items-center gap-5 text-sm text-mist/80">
+                <a href="#lore" class="hover:text-amberwarn transition-colors">故事與圖板</a>
+                <a href="#tiles-section" class="hover:text-amberwarn transition-colors">所有六角板塊</a>
+                <a href="#items-section" class="hover:text-amberwarn transition-colors">所有道具卡</a>
+                <a href="#rules" class="hover:text-amberwarn transition-colors">難度與法則</a>
+                <a href="#turnflow" class="hover:text-amberwarn transition-colors">回合流程</a>
+                <a href="#doom" class="hover:text-amberwarn transition-colors">厄運模擬</a>
+                <a href="#monsters" class="hover:text-amberwarn transition-colors">怪物圖鑑</a>
+                <a href="#characters" class="hover:text-amberwarn transition-colors">調查員</a>
+                <a href="#endings" class="hover:text-amberwarn transition-colors">多元結局</a>
+            </nav>
+
+            <!-- 手機版選單按鈕 -->
+            <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-mist hover:bg-slateblue border border-mist/15" aria-label="開啟選單">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 手機版下拉選單 -->
+        <div id="mobileMenu" class="hidden lg:hidden border-t border-mist/10 bg-abyss/98 px-4 py-3 space-y-2 text-sm">
+            <a href="#lore" class="block py-1.5 text-mist/85 hover:text-amberwarn">故事背景與 A2 遊戲圖板</a>
+            <a href="#tiles-section" class="block py-1.5 text-mist/85 hover:text-amberwarn">所有六角板塊</a>
+            <a href="#items-section" class="block py-1.5 text-mist/85 hover:text-amberwarn">所有道具卡</a>
+            <a href="#rules" class="block py-1.5 text-mist/85 hover:text-amberwarn">難度模式與黃金法則</a>
+            <a href="#turnflow" class="block py-1.5 text-mist/85 hover:text-amberwarn">互動式回合流程</a>
+            <a href="#doom" class="block py-1.5 text-mist/85 hover:text-amberwarn">厄運值軌跡模擬器</a>
+            <a href="#monsters" class="block py-1.5 text-mist/85 hover:text-amberwarn">怪物與舊日召喚物</a>
+            <a href="#characters" class="block py-1.5 text-mist/85 hover:text-amberwarn">9 位調查員角色圖鑑</a>
+            <a href="#endings" class="block py-1.5 text-mist/85 hover:text-amberwarn">8 大多元結局手風琴</a>
+        </div>
+    </header>
+
+    <main class="relative z-10">
+
+        <!-- 1. Hero 主視覺區 -->
+        <section id="hero" class="relative px-4 sm:px-6 pt-16 pb-20 text-center overflow-hidden">
+            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(16,36,54,0.68)_0%,rgba(6,14,23,0.96)_76%)] pointer-events-none"></div>
+            <div class="relative z-10 max-w-5xl mx-auto space-y-6">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slateblue/80 border border-amberwarn/40 text-amberwarn text-xs sm:text-sm tracking-widest uppercase">
+                    <span>✦</span> Lovecraftian Cooperative Board Game｜規則 v2.5.2
+                </div>
+                <h1 class="font-serif text-4xl sm:text-6xl font-black tracking-wider text-mist leading-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
+                    霧港鎮的舊日祭典 <span class="text-amberwarn">2.0</span>
+                </h1>
+                <p class="font-serif text-base sm:text-xl tracking-[0.22em] text-mist/70 uppercase">
+                    The Sunken Rite of Fogport
+                </p>
+                <p class="max-w-2xl mx-auto text-sm sm:text-base leading-relaxed text-mist/85">
+                    刺骨濃霧無預警吞噬沿海古鎮，通訊與燈火同時熄滅。你將與調查員夥伴踏入迷霧籠罩的石板街巷，在理智崩解與潮汐降臨前，揭開沉沒祭壇的血祭契約——但別忘了，你身邊可能正潛伏著邪教徒。
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs sm:text-sm">
+                    <span class="px-3.5 py-1.5 rounded-lg bg-slateblue/90 border border-mist/20">👥 1–6 人</span>
+                    <span class="px-3.5 py-1.5 rounded-lg bg-slateblue/90 border border-mist/20">🤝 協力／隱藏叛徒</span>
+                    <span class="px-3.5 py-1.5 rounded-lg bg-slateblue/90 border border-mist/20">🎲 D20 檢定</span>
+                    <span class="px-3.5 py-1.5 rounded-lg bg-slateblue/90 border border-amberwarn/45 text-amberwarn font-medium">📜 規則 v2.5.2</span>
+                </div>
+                <div class="pt-2 flex flex-wrap justify-center gap-4">
+                    <a href="#turnflow" class="px-6 py-3 rounded-xl bg-amberwarn text-abyss font-bold hover:bg-amber-300 transition-colors shadow-[0_0_24px_rgba(184,152,90,0.35)]">
+                        檢視回合流程與 DM AP
+                    </a>
+                    <a href="#doom" class="px-6 py-3 rounded-xl bg-slateblue border border-mist/25 text-mist font-medium hover:border-amberwarn/60 transition-colors">
+                        體驗厄運模擬器
+                    </a>
+                </div>
+
+                <!-- Hero 主視覺 / 地圖底圖大橫幅 -->
+                <div class="pt-6 max-w-5xl mx-auto">
+                    <div class="img-slot rounded-2xl w-full aspect-video shadow-2xl">
+                        <img src="IMAGES/map_hero_fogport.jpeg" alt="霧港鎮的舊日祭典 2.0 主視覺與地圖底圖" class="slot-preview-img" onload="this.parentElement.classList.add('has-image');" onerror="this.remove();">
+                        <div class="slot-placeholder-content">
+                            <svg class="w-12 h-12 text-amberwarn/80 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                                <circle cx="8" cy="10" r="1.5"/>
+                                <path d="M22 16l-5-5-9 9"/>
+                            </svg>
+                            <span class="px-3 py-0.5 rounded-full text-xs font-bold bg-slateblue border border-amberwarn/45 text-amberwarn mb-1">主視覺 / 地圖底圖（Hero 橫幅）</span>
+                            <p class="text-xs sm:text-sm text-mist/80">建議比例：16:9 寬螢幕</p>
+                            <code class="mt-2 px-2.5 py-0.5 rounded bg-abyss/90 border border-mist/15 text-xs text-sky-300 font-mono">IMAGES/map_hero_fogport.jpng</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 故事背景與【地圖】整合式 16:9 互動檢視區（含 PV 預告片） -->
+        <section id="lore" class="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="section-title font-serif text-3xl sm:text-4xl font-bold text-mist">世界觀與前導故事</h2>
+                <p class="mt-3 text-sm text-mist/60 tracking-widest uppercase">World, Lore, PV &amp; A2 Play Board</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-6 mb-10">
+                <div class="eldritch-card rounded-2xl p-6 sm:p-7 space-y-3">
+                    <div class="w-11 h-11 rounded-xl bg-slateblue border border-mist/20 flex items-center justify-center text-amberwarn text-xl">🌫️</div>
+                    <h3 class="font-serif text-xl font-bold text-mist">霧港鎮背景</h3>
+                    <p class="text-sm sm:text-base leading-relaxed text-mist/80">
+                        位於偏遠沿海的漁村「霧港鎮」，自古便流傳著關於深海舊日存在與潮汐詛咒的傳說。鎮民代代受其庇護，卻也默默履行著不可告人的血祭契約。
+                    </p>
+                </div>
+                <div class="eldritch-card rounded-2xl p-6 sm:p-7 space-y-3">
+                    <div class="w-11 h-11 rounded-xl bg-slateblue border border-mist/20 flex items-center justify-center text-amberwarn text-xl">🚢</div>
+                    <h3 class="font-serif text-xl font-bold text-mist">抵達碼頭</h3>
+                    <p class="text-sm sm:text-base leading-relaxed text-mist/80">
+                        異常濃重且刺骨的乳白海霧無預警籠罩小鎮，郵路與航道全面中斷。當調查隊跨越迷霧抵達碼頭時，木牌已遭深褐色爪痕撕裂——居民竟在一夜之間全數失蹤。
+                    </p>
+                </div>
+                <div class="eldritch-card rounded-2xl p-6 sm:p-7 space-y-3 border-amberwarn/35">
+                    <div class="w-11 h-11 rounded-xl bg-crimson/25 border border-crimson/55 flex items-center justify-center text-amberwarn text-xl">🕯️</div>
+                    <h3 class="font-serif text-xl font-bold text-amberwarn">勝利與隱藏目標</h3>
+                    <p class="text-sm sm:text-base leading-relaxed text-mist/80">
+                        主要目標為收集《加密日誌》與《星圖殘卷》完成<strong>封印檢定</strong>；次要目標為全員逃離至「小鎮入口」，並提防潛伏在隊伍中的<strong>「潛伏的邪教徒」</strong>。
+                    </p>
+                </div>
+            </div>
+
+            <!-- 【新增】官方前導宣傳片 (PV) 嵌入區塊 -->
+            <div class="mb-10 rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-900/70 shadow-xl">
+                <div class="flex items-center justify-between px-5 py-3 bg-slate-800/80 border-b border-slate-700/60">
+                    <span class="text-sm font-semibold tracking-wider text-sky-300">🎬 官方前導宣傳片 (PV)</span>
+                    <span class="text-xs text-slate-400">建議開啟音效體驗</span>
+                </div>
+                <div class="relative w-full aspect-video bg-black">
+                    <!-- 【方式 A：YouTube 嵌入】（推薦，不佔 GitHub 空間） -->
+                    <!-- 請將 YOUR_PV_VIDEO_ID 替換成 YouTube 網址 v= 後面的代碼 -->
+                    <iframe
+                        class="absolute inset-0 w-full h-full"
+                        src="https://www.youtube.com/embed/iimIf4OS5gQ"
+                        title="霧港鎮的舊日祭典 2.0 PV"
+                        frameborder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen>
+                    </iframe>
+
+                    <!-- 【方式 B：本機 MP4 檔案】（若要使用本機檔案，請刪除上方 iframe 並解除下方註解） -->
+                    <!--
+                    <video class="absolute inset-0 w-full h-full object-cover" controls poster="IMAGES/pv_cover.jpg">
+                        <source src="VIDEOS/pv.mp4" type="video/mp4">
+                        您的瀏覽器不支援影片播放。
+                    </video>
+                    -->
+                </div>
+            </div>
+
+            <!-- 【1. 地圖圖片槽】整合為單一 16:9 互動檢視空間 -->
+            <div class="eldritch-card rounded-2xl p-5 sm:p-8 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs uppercase tracking-widest text-amberwarn font-bold">【地圖 (Map)】互動檢視區</span>
+                        <h3 class="font-serif text-xl sm:text-2xl font-bold text-mist mt-1">A2 遊戲圖板與六角地圖</h3>
+                    </div>
+                    <!-- 縮放與重設控制列 -->
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <button type="button" id="mapZoomOutBtn" class="px-3 py-1.5 rounded-lg bg-slateblue border border-mist/25 text-mist/90 hover:border-amberwarn/60 transition-all" aria-label="縮小地圖">－ 縮小</button>
+                        <span id="mapZoomLevel" class="min-w-[52px] text-center font-mono text-amberwarn font-bold">100%</span>
+                        <button type="button" id="mapZoomInBtn" class="px-3 py-1.5 rounded-lg bg-slateblue border border-mist/25 text-mist/90 hover:border-amberwarn/60 transition-all" aria-label="放大地圖">＋ 放大</button>
+                        <button type="button" id="resetMapPanBtn" class="px-3 py-1.5 rounded-lg bg-amberwarn text-abyss font-bold hover:bg-amber-300 transition-all">重設視角</button>
+                    </div>
+                </div>
+
+                <div id="mapSlotBox" class="img-slot pannable rounded-xl w-full aspect-video max-w-5xl mx-auto">
+                    <img src="IMAGES/map_a2_playboard.png" alt="A2 遊戲圖板與六角地圖" class="slot-preview-img" onload="this.parentElement.classList.add('has-image');" onerror="this.remove();">
+                    <div class="slot-placeholder-content">
+                        <svg class="w-12 h-12 text-amberwarn/80 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                            <line x1="8" y1="2" x2="8" y2="18"></line>
+                            <line x1="16" y1="6" x2="16" y2="22"></line>
+                        </svg>
+                        <span class="px-3 py-0.5 rounded-full text-xs font-bold bg-slateblue border border-amberwarn/45 text-amberwarn mb-2">A2 遊戲圖板與六角地圖</span>
+                        <p class="text-xs sm:text-sm text-mist/80 max-w-sm">支援滾輪／按鈕縮放，以及滑鼠或觸控拖拉檢視圖板細節（原規格 420×594 mm 直式 A2，中央單格對邊寬 59.0 mm）。</p>
+                        <code class="mt-3 px-2.5 py-1 rounded bg-abyss/90 border border-mist/15 text-xs text-sky-300 font-mono">IMAGES/map_a2_playboard.png</code>
+                    </div>
+                </div>
+                <p class="text-center text-xs text-mist/55">操作提示：於圖板內使用 <strong>滑鼠滾輪</strong> 或上方按鈕可自由縮放（100%～300%），按住 <strong>左鍵或觸控拖拉</strong> 可平移檢視。</p>
+            </div>
+        </section>
+
+        <!-- 3. 【所有六角板塊】區塊（含開關 + 類別 Filter + 滿版顯示） -->
+        <section id="tiles-section" class="py-10 px-4 sm:px-6 max-w-7xl mx-auto">
+            <button type="button" onclick="toggleSection('tiles-panel', 'tiles-arrow')"
+                    class="w-full flex items-center justify-between eldritch-card rounded-2xl px-6 py-5 text-left transition hover:border-amberwarn/60">
+                <div>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-mist tracking-wider">所有六角板塊 <span class="text-amberwarn text-lg font-sans font-normal">（共 49 張）</span></h2>
+                    <p class="text-xs sm:text-sm text-mist/65 mt-1">含橙色起始、藍色線索、綠色醫療、紅色軍備、黃色住宅 A–I、白色街道 1–21、灰色空地 1–8 與黑色禁忌區（點擊展開／收合）</p>
+                </div>
+                <span id="tiles-arrow" class="text-2xl text-amberwarn transform transition-transform duration-200 ml-4 shrink-0">▼</span>
+            </button>
+
+            <div id="tiles-panel" class="hidden mt-5 space-y-6">
+                <!-- 顏色類別 Filter 按鈕 -->
+                <div class="flex flex-wrap gap-2" id="tile-filters">
+                    <button type="button" data-filter="all" class="filter-btn tile-filter-btn is-active px-3.5 py-1.5 rounded-full text-xs font-semibold border border-mist/25 bg-slateblue/80 text-mist">全部 (49)</button>
+                    <button type="button" data-filter="orange" class="filter-btn tile-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-orange-500/50 bg-abyss text-orange-200 hover:bg-orange-950/60">橙色・起始 (2)</button>
+                    <button type="button" data-filter="blue" class="filter-btn tile-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-sky-500/50 bg-abyss text-sky-200 hover:bg-sky-950/60">藍色・線索 (3)</button>
+                    <button type="button" data-filter="green" class="filter-btn tile-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-emerald-500/50 bg-abyss text-emerald-200 hover:bg-emerald-950/60">綠色・醫療 (2)</button>
+                    <button type="button" data-filter="red" class="filter-btn tile-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-red-500/50 bg-abyss text-red-200 hover:bg-red-950/60">紅色・軍備 (2)</button>
+                    <button type="button" data-filter="yellow" class="filter-btn tile-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-yellow-500/50 bg-abyss text-yellow-200 hover:bg-yellow-950/60">黃色・住宅 (9)</button>
+                    <button type="button" data-filter="white" class="filter-btn tile-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-slate-300/50 bg-abyss text-slate-200 hover:bg-slate-800">白色・街道 (21)</button>
+                    <button type="button" data-filter="gray" class="filter-btn tile-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-500/60 bg-abyss text-gray-300 hover:bg-gray-800">灰色・空地 (8)</button>
+                    <button type="button" data-filter="black" class="filter-btn tile-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-purple-500/60 bg-abyss text-purple-200 hover:bg-purple-950/60">黑色・禁忌 (2)</button>
+                </div>
+
+                <!-- 板塊卡片容器 -->
+                <div id="hex-tiles-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+            </div>
+        </section>
+
+        <!-- 4. 【所有道具卡】區塊（含開關 + 類別 Filter） -->
+        <section id="items-section" class="py-10 px-4 sm:px-6 max-w-7xl mx-auto">
+            <button type="button" onclick="toggleSection('items-panel', 'items-arrow')"
+                    class="w-full flex items-center justify-between eldritch-card rounded-2xl px-6 py-5 text-left transition hover:border-amberwarn/60">
+                <div>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-mist tracking-wider">所有道具卡 <span class="text-amberwarn text-lg font-sans font-normal">（18 款道具 + 1 款卡背）</span></h2>
+                    <p class="text-xs sm:text-sm text-mist/65 mt-1">含消耗品、武器裝備、角色專屬道具、關鍵線索與神秘學聖物（附實體數量標註，點擊展開／收合）</p>
+                </div>
+                <span id="items-arrow" class="text-2xl text-amberwarn transform transition-transform duration-200 ml-4 shrink-0">▼</span>
+            </button>
+
+            <div id="items-panel" class="hidden mt-5 space-y-6">
+                <!-- 道具類型 Filter 按鈕 -->
+                <div class="flex flex-wrap gap-2" id="item-filters">
+                    <button type="button" data-filter="all" class="filter-btn item-filter-btn is-active px-3.5 py-1.5 rounded-full text-xs font-semibold border border-mist/25 bg-slateblue/80 text-mist">全部</button>
+                    <button type="button" data-filter="consumable" class="filter-btn item-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-emerald-500/50 bg-abyss text-emerald-200 hover:bg-emerald-950/60">消耗品</button>
+                    <button type="button" data-filter="weapon" class="filter-btn item-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-red-500/50 bg-abyss text-red-200 hover:bg-red-950/60">武器 / 防禦裝備</button>
+                    <button type="button" data-filter="exclusive" class="filter-btn item-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-amber-500/50 bg-abyss text-amber-200 hover:bg-amber-950/60">角色專屬</button>
+                    <button type="button" data-filter="clue" class="filter-btn item-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-sky-500/50 bg-abyss text-sky-200 hover:bg-sky-950/60">關鍵線索</button>
+                    <button type="button" data-filter="occult" class="filter-btn item-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-purple-500/50 bg-abyss text-purple-200 hover:bg-purple-950/60">神秘學 / 聖物</button>
+                    <button type="button" data-filter="back" class="filter-btn item-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border border-slate-500/50 bg-abyss text-slate-300 hover:bg-slate-800">卡背規格</button>
+                </div>
+
+                <!-- 道具卡片容器 -->
+                <div id="items-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
+
+                <!-- 隱藏合成公式 -->
+                <div class="eldritch-card rounded-2xl p-6 sm:p-8 border-amberwarn/40 text-center">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amberwarn/20 text-amberwarn border border-amberwarn/45 mb-2">📜 隱藏合成聖物</span>
+                    <h3 class="font-serif text-xl sm:text-2xl font-bold text-mist">銀製十字架 ＋ 深潛者血符 → 《深海誓約》</h3>
+                    <p class="text-xs sm:text-sm text-mist/80 mt-2 max-w-2xl mx-auto">
+                        同一調查員同時持有兩件道具時，可於自己回合 <strong>不消耗 AP</strong> 進行 <strong>智識＋理智 DC 15</strong> 檢定合成。合成後具備堅定（受理智傷可耗 1 HP 抵銷）、封印檢定 DC - 4，且對舊日陣營傷害 + 2。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. 難度模式與核心黃金法則區 -->
+        <section id="rules" class="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="section-title font-serif text-3xl sm:text-4xl font-bold text-mist">難度模式與核心黃金法則</h2>
+                <p class="mt-3 text-sm text-mist/60 tracking-widest uppercase">Modes &amp; Core Golden Rules</p>
+            </div>
+
+            <!-- 三模式比較表 -->
+            <div class="eldritch-card rounded-2xl overflow-x-auto mb-8">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slateblue/90 border-b border-amberwarn/35 text-amberwarn font-serif">
+                            <th class="px-5 py-3.5 whitespace-nowrap">難度等級</th>
+                            <th class="px-5 py-3.5 whitespace-nowrap">角色選擇</th>
+                            <th class="px-5 py-3.5 whitespace-nowrap">檢定公式</th>
+                            <th class="px-5 py-3.5">特殊規則說明</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-mist/10 text-mist/85">
+                        <tr class="hover:bg-slateblue/30">
+                            <td class="px-5 py-4 font-bold text-mist whitespace-nowrap">入門模式 (Beginner)</td>
+                            <td class="px-5 py-4 whitespace-nowrap">限用 D 級人員</td>
+                            <td class="px-5 py-4 font-mono text-xs sm:text-sm text-sky-300 whitespace-nowrap">D20 &gt; 基底 DC</td>
+                            <td class="px-5 py-4">無角色加成；白色街道簡化為一般空格，適合新手快速熟悉流程。</td>
+                        </tr>
+                        <tr class="hover:bg-slateblue/30">
+                            <td class="px-5 py-4 font-bold text-sky-200 whitespace-nowrap">初學模式 (Standard)</td>
+                            <td class="px-5 py-4 whitespace-nowrap">自由選擇正式調查員</td>
+                            <td class="px-5 py-4 font-mono text-xs sm:text-sm text-sky-300 whitespace-nowrap">D20 + 屬性 + 裝備 &gt; 基底 DC</td>
+                            <td class="px-5 py-4">啟用角色能力與天賦技能，無視厄運動態 DC 加成。</td>
+                        </tr>
+                        <tr class="hover:bg-slateblue/30">
+                            <td class="px-5 py-4 font-bold text-amberwarn whitespace-nowrap">進階模式 (Expert)</td>
+                            <td class="px-5 py-4 whitespace-nowrap">自由選擇正式調查員</td>
+                            <td class="px-5 py-4 font-mono text-xs sm:text-sm text-amberwarn whitespace-nowrap">D20 + 屬性 + 裝備 &gt; 基底 DC + 厄運修正</td>
+                            <td class="px-5 py-4">完整體驗！開啟厄運連動 DC 修正與潮汐召喚溺亡者機制。</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-5">
+                <div class="eldritch-card rounded-2xl p-6 space-y-2">
+                    <h3 class="font-serif text-lg font-bold text-amberwarn">🎲 檢定公式與等於失敗</h3>
+                    <p class="text-sm text-mist/85 leading-relaxed">檢定總值必須<strong>嚴格大於（&gt;）最終 DC</strong> 才算成功；<strong>等於 DC 視為失敗</strong>。</p>
+                </div>
+                <div class="eldritch-card rounded-2xl p-6 space-y-2 border-crimson/40">
+                    <h3 class="font-serif text-lg font-bold text-red-300">💀 大失敗（Natural 1）</h3>
+                    <p class="text-sm text-mist/85 leading-relaxed">骰面擲出原始 <strong>1</strong> 時無視任何加成直接失敗，並立即受到 <strong>1 點體力或理智傷害</strong>。</p>
+                </div>
+                <div class="eldritch-card rounded-2xl p-6 space-y-2">
+                    <h3 class="font-serif text-lg font-bold text-sky-200">⚖️ 昏迷與發瘋懲罰</h3>
+                    <p class="text-sm text-mist/85 leading-relaxed"><strong>體力歸零（昏迷）：</strong>禁探索／交易／封印，自行移動 AP+1。<br><strong>理智歸零（發瘋）：</strong>每回合 AP-1，續受理智傷害 1:1 轉為體力傷害。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. 互動式回合流程區（DM AP = 4 + 玩家人數，含 Gameplay 實玩示範影片） -->
+        <section id="turnflow" class="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="section-title font-serif text-3xl sm:text-4xl font-bold text-mist">互動式回合流程</h2>
+                <p class="mt-3 text-sm text-mist/60 tracking-widest uppercase">Turn Sequence, DM AP Calculator &amp; Gameplay</p>
+            </div>
+
+            <div class="grid md:grid-cols-4 gap-3 mb-6" id="turnTabs">
+                <button data-phase="1" class="turn-tab p-4 rounded-xl border text-left transition-all border-amberwarn bg-slateblue/95 shadow-[0_0_16px_rgba(184,152,90,0.22)]">
+                    <div class="text-xs text-amberwarn font-bold mb-1">PHASE 01</div>
+                    <div class="font-serif font-bold text-mist">玩家準備</div>
+                </button>
+                <button data-phase="2" class="turn-tab p-4 rounded-xl border text-left transition-all border-mist/15 bg-slateblue/45 hover:border-amberwarn/55">
+                    <div class="text-xs text-mist/55 font-bold mb-1">PHASE 02</div>
+                    <div class="font-serif font-bold text-mist">調查員階段</div>
+                </button>
+                <button data-phase="3" class="turn-tab p-4 rounded-xl border text-left transition-all border-mist/15 bg-slateblue/45 hover:border-amberwarn/55">
+                    <div class="text-xs text-mist/55 font-bold mb-1">PHASE 03</div>
+                    <div class="font-serif font-bold text-mist">神話／DM 階段</div>
+                </button>
+                <button data-phase="4" class="turn-tab p-4 rounded-xl border text-left transition-all border-mist/15 bg-slateblue/45 hover:border-amberwarn/55">
+                    <div class="text-xs text-mist/55 font-bold mb-1">PHASE 04</div>
+                    <div class="font-serif font-bold text-mist">回合結束</div>
+                </button>
+            </div>
+
+            <div id="turnDetail" class="eldritch-card rounded-2xl p-6 sm:p-8 min-h-[190px] flex flex-col justify-center">
+                <!-- 由 JS 動態渲染 -->
+            </div>
+
+            <!-- 【新增】Gameplay 實玩示範影片區塊 -->
+            <div class="mt-8 rounded-2xl overflow-hidden border border-cyan-900/60 bg-slate-900/80 shadow-xl">
+                <div class="flex items-center justify-between px-5 py-3 bg-slate-800/90 border-b border-slate-700/60">
+                    <span class="text-sm font-semibold tracking-wider text-cyan-300">🎮 實玩示範教學 (Gameplay)</span>
+                    <span class="text-xs text-slate-400">回合流程與檢定演示</span>
+                </div>
+                <div class="relative w-full aspect-video bg-black">
+                    <!-- 【方式 A：YouTube 嵌入】（推薦，載入最快且穩定） -->
+                    <!-- 請將 YOUR_GAMEPLAY_VIDEO_ID 替換成 YouTube 網址 v= 後面的代碼 -->
+                    <iframe
+                        class="absolute inset-0 w-full h-full"
+                        src="https://www.youtube.com/embed/YOUR_GAMEPLAY_VIDEO_ID?rel=0"
+                        title="霧港鎮的舊日祭典 2.0 Gameplay 示範"
+                        frameborder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen>
+                    </iframe>
+
+                    <!-- 【方式 B：本機 MP4 檔案】（若要使用本機檔案，請刪除上方 iframe 並解除下方註解） -->
+                    <!--
+                    <video class="absolute inset-0 w-full h-full object-cover" controls poster="IMAGES/gameplay_cover.jpg">
+                        <source src="VIDEOS/gameplay.mp4" type="video/mp4">
+                        您的瀏覽器不支援影片播放。
+                    </video>
+                    -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. 厄運值軌跡互動模擬器 (16 → 0) -->
+        <section id="doom" class="py-20 px-4 sm:px-6 max-w-5xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="section-title font-serif text-3xl sm:text-4xl font-bold text-mist">16 → 0 厄運值軌跡滑桿模擬器</h2>
+                <p class="mt-3 text-sm text-mist/60 tracking-widest uppercase">Interactive Doom Track (16 → 0)</p>
+            </div>
+
+            <div class="eldritch-card rounded-2xl p-6 sm:p-10 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs text-mist/60 uppercase tracking-widest">當前厄運值</span>
+                        <div class="flex items-baseline gap-3">
+                            <span id="doomValueDisplay" class="font-serif text-5xl font-black text-amberwarn">14</span>
+                            <span id="doomStageBadge" class="px-3 py-1 rounded-full text-xs font-bold border border-orange-400/50 bg-orange-600/30 text-orange-200">16～11 深橙色 • 迷霧初生</span>
+                        </div>
+                    </div>
+                    <div class="text-left sm:text-right">
+                        <span class="text-xs text-mist/60 uppercase tracking-widest">全局檢定 DC 修正</span>
+                        <div id="doomDcDisplay" class="font-serif text-3xl font-bold text-mist">DC +1</div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <input type="range" id="doomSlider" min="0" max="16" value="14" class="doom-slider w-full" aria-label="厄運值滑桿">
+                    <div class="flex justify-between text-xs text-mist/55 font-mono">
+                        <span>0 (歸零降臨)</span>
+                        <span>6 (潮汐警戒)</span>
+                        <span>10 (暗黃)</span>
+                        <span>16 (起始)</span>
+                    </div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div class="bg-abyss/85 rounded-xl p-4 border border-mist/15">
+                        <div class="text-xs text-mist/65">範例最終 DC（基底 DC 12）</div>
+                        <div id="doomSampleDc" class="text-2xl font-bold text-sky-300 font-mono mt-1">13</div>
+                    </div>
+                    <div class="bg-abyss/85 rounded-xl p-4 border border-mist/15">
+                        <div class="text-xs text-mist/65">潮汐召喚溺亡者條件</div>
+                        <div id="doomTideStatus" class="text-sm font-bold text-mist mt-1.5">尚未觸發（需 1～6）</div>
+                    </div>
+                </div>
+
+                <div id="doomEventBox" class="p-5 rounded-xl bg-abyss/90 border border-mist/15 text-sm sm:text-base leading-relaxed text-mist/85">
+                    <!-- 由 JS 動態更新 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. 【怪物 (Monsters)】與舊日召喚物圖鑑 -->
+        <section id="monsters" class="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="section-title font-serif text-3xl sm:text-4xl font-bold text-mist">怪物與舊日召喚物圖鑑</h2>
+                <p class="mt-3 text-sm text-mist/60 tracking-widest uppercase">Monsters (1:1) &amp; Ancient One (2:1 Panoramic)</p>
+            </div>
+
+            <div id="monstersGrid" class="grid sm:grid-cols-3 gap-6 mb-8">
+                <!-- 由 JS 渲染 陰影眷屬、溺亡者、受觀察者 -->
+            </div>
+
+            <!-- 舊日召喚物 2:1 寬幅全景大卡 -->
+            <div class="eldritch-card rounded-2xl p-6 border-crimson/55">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <span class="text-xs text-red-400 font-bold tracking-wider">舊日召喚物（獨立橫向大卡 150×75mm｜×1）</span>
+                        <h3 class="font-serif text-2xl font-bold text-mist">舊日召喚物 The Summoned Ancient One</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded bg-crimson/25 border border-crimson/60 text-xs text-red-200">力量 10｜體型 3 格</span>
+                </div>
+
+                <div class="img-slot aspect-[2/1] w-full rounded-xl mb-4">
+                    <img src="IMAGES/monster_ancient_one.jpg" alt="舊日召喚物橫向大卡插畫" class="slot-preview-img" onload="this.parentElement.classList.add('has-image');" onerror="this.remove();">
+                    <div class="slot-placeholder-content">
+                        <svg class="w-12 h-12 text-red-400/80 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                            <circle cx="12" cy="10" r="6" />
+                            <path d="M6 15c-2 2-2 5 0 6M10 16c-1 2-1 4 0 6M14 16c1 2 1 4 0 6M18 15c2 2 2 5 0 6" />
+                            <circle cx="10" cy="9" r="1" fill="currentColor" />
+                            <circle cx="14" cy="9" r="1" fill="currentColor" />
+                        </svg>
+                        <span class="px-3 py-0.5 rounded-full text-xs font-bold bg-crimson/30 border border-crimson/60 text-red-200 mb-1">怪物大卡：舊日召喚物（2:1 橫幅）</span>
+                        <code class="text-xs text-sky-300 font-mono">IMAGES/monster_ancient_one.jpg</code>
+                    </div>
+                </div>
+
+                <p class="text-sm text-mist/85 leading-relaxed">
+                    厄運歸零時於「沉沒祭壇」登場。神話階段未受傷時於祭壇放置 <strong>1 個低語指示物（滿 4 個觸發《永夜吞噬》）</strong>；造成體力傷害時額外造成 1 點理智傷害，攻擊距離 +1、移動 AP +1。
+                </p>
+            </div>
+        </section>
+
+        <!-- 9. 【角色 (Characters)】9 位調查員角色圖鑑 -->
+        <section id="characters" class="py-20 px-4 sm:px-6 max-w-7xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="section-title font-serif text-3xl sm:text-4xl font-bold text-mist">9 位調查員角色圖鑑</h2>
+                <p class="mt-3 text-sm text-mist/60 tracking-widest uppercase">Investigator Roster (3:4 Portrait Slots)</p>
+            </div>
+            <div id="characterGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- 由 JS 渲染 9 位角色 -->
+            </div>
+        </section>
+
+        <!-- 10. 【結局 CG (Ending CG)】8 大多元結局手風琴 -->
+        <section id="endings" class="py-20 px-4 sm:px-6 max-w-5xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="section-title font-serif text-3xl sm:text-4xl font-bold text-mist">8 大結局速查</h2>
+                <p class="mt-3 text-sm text-mist/60 tracking-widest uppercase">Multiple Endings Archive (16:9 Ending CG Slots)</p>
+            </div>
+            <div id="endingsAccordion" class="space-y-3">
+                <!-- 由 JS 渲染 8 大結局 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="relative z-10 border-t border-mist/15 bg-abyss/98 py-12 px-4 text-center">
+        <div class="max-w-4xl mx-auto space-y-2">
+            <div class="font-serif text-lg font-bold text-mist tracking-wider">
+                《霧港鎮的舊日祭典 2.0》 <span class="text-amberwarn">The Sunken Rite of Fogport</span>
+            </div>
+            <p class="text-sm text-mist/75">開發小組：Evan Ho, Jimmy Yip, Samuel Ng</p>
+            <p class="text-xs text-mist/50">規則手冊統一修訂版：<strong>v2.5.2</strong>｜純相對路徑讀取版本</p>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================
+        // 1. 手機版選單切換 & 共用折疊開關函式
+        // =========================================================
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileMenuBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+
+        function toggleSection(panelId, arrowId) {
+            const panel = document.getElementById(panelId);
+            const arrow = document.getElementById(arrowId);
+            const isHidden = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden');
+            arrow.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        // =========================================================
+        // 2. 地圖 16:9 空間拖拉平移與縮放功能
+        // =========================================================
+        const mapSlotBox = document.getElementById('mapSlotBox');
+        const mapZoomInBtn = document.getElementById('mapZoomInBtn');
+        const mapZoomOutBtn = document.getElementById('mapZoomOutBtn');
+        const mapZoomLevel = document.getElementById('mapZoomLevel');
+        const resetMapPanBtn = document.getElementById('resetMapPanBtn');
+
+        let mapScale = 1;
+        const MIN_MAP_SCALE = 1;
+        const MAX_MAP_SCALE = 3;
+        let isDraggingMap = false;
+        let panStartX = 0;
+        let panStartY = 0;
+        let panOffsetX = 0;
+        let panOffsetY = 0;
+
+        function applyMapTransform() {
+            const img = mapSlotBox.querySelector('img.slot-preview-img');
+            if (mapZoomLevel) {
+                mapZoomLevel.textContent = `${Math.round(mapScale * 100)}%`;
+            }
+            if (!img) return;
+            img.style.transform = `translate(${panOffsetX}px, ${panOffsetY}px) scale(${mapScale})`;
+        }
+
+        function setMapZoom(nextScale) {
+            mapScale = Math.min(MAX_MAP_SCALE, Math.max(MIN_MAP_SCALE, nextScale));
+            if (mapScale === 1) {
+                panOffsetX = 0;
+                panOffsetY = 0;
+            }
+            applyMapTransform();
+        }
+
+        function resetMapPan() {
+            mapScale = 1;
+            panOffsetX = 0;
+            panOffsetY = 0;
+            applyMapTransform();
+        }
+
+        mapZoomInBtn.addEventListener('click', () => setMapZoom(mapScale + 0.25));
+        mapZoomOutBtn.addEventListener('click', () => setMapZoom(mapScale - 0.25));
+        resetMapPanBtn.addEventListener('click', resetMapPan);
+
+        // 滑鼠滾輪縮放
+        mapSlotBox.addEventListener('wheel', (e) => {
+            if (!mapSlotBox.classList.contains('has-image')) return;
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.2 : -0.2;
+            setMapZoom(mapScale + delta);
+        }, { passive: false });
+
+        // 指標（滑鼠與觸控）拖拉平移事件
+        mapSlotBox.addEventListener('pointerdown', (e) => {
+            if (!mapSlotBox.classList.contains('has-image')) return;
+            isDraggingMap = true;
+            panStartX = e.clientX - panOffsetX;
+            panStartY = e.clientY - panOffsetY;
+            mapSlotBox.setPointerCapture(e.pointerId);
+        });
+
+        mapSlotBox.addEventListener('pointermove', (e) => {
+            if (!isDraggingMap) return;
+            panOffsetX = e.clientX - panStartX;
+            panOffsetY = e.clientY - panStartY;
+            applyMapTransform();
+        });
+
+        function stopMapDrag() {
+            isDraggingMap = false;
+        }
+        mapSlotBox.addEventListener('pointerup', stopMapDrag);
+        mapSlotBox.addEventListener('pointercancel', stopMapDrag);
+
+        applyMapTransform();
+
+        // =========================================================
+        // 3. 完整六角板塊資料（共 49 張，含 Filter 與滿版圖片顯示）
+        // =========================================================
+        const hexTiles = [
+            // 橙色・起始 (2)
+            {
+                name: '小鎮入口', category: 'orange', color: '橙色・起始',
+                ring: 'border-orange-400/70 text-orange-200', file: 'IMAGES/tile_town_entrance.jpg',
+                check: '力量 + 智識 DC 14',
+                effect: '成功：獲手電筒(單) / 短刀(雙)；失敗：黏液觸碰 HP - 1；被動：回合結束 SAN - 1',
+                story: '殘破木造棧道在黑泥潮汐中發出怪響，浮在水面上的死魚與不明黏液散發刺鼻惡臭。踏上石板路時身後濃霧封死後路。'
+            },
+            {
+                name: '中心廣場', category: 'orange', color: '橙色・起始',
+                ring: 'border-orange-500/70 text-orange-200', file: 'IMAGES/tile_central_plaza.jpg',
+                check: '智識 DC 13',
+                effect: '成功：預覽地圖堆頂 1 板塊；失敗：低語衝擊 SAN - 2',
+                story: '鎮心荒涼廢墟，中央矗立覆蓋苔蘚與藤壺的魚類特徵巨型石雕，掠過的濃霧中持續傳來微弱怪異低語。'
+            },
+
+            // 藍色・線索 (3)
+            {
+                name: '鎮長大宅', category: 'blue', color: '藍色・線索',
+                ring: 'border-sky-400/70 text-sky-200', file: 'IMAGES/tile_mayors_manor.jpg',
+                check: '理智 DC 11',
+                effect: '成功：獲加密日誌(線索)、HP + 1；失敗：獲得道具，但防盜詛咒 HP - 1',
+                story: '豪奢客廳散落乾涸黑褐色痕跡。密室保險櫃日誌記錄著「獻祭名單」，空氣中籠罩著防範外人窺探的精神陷阱。'
+            },
+            {
+                name: '古老檔案館', category: 'blue', color: '藍色・線索',
+                ring: 'border-sky-400/70 text-sky-200', file: 'IMAGES/tile_ancient_archives.jpg',
+                check: '智識 DC 12',
+                effect: '成功：獲星圖殘卷(線索)、SAN + 1；失敗：獲得道具，但瘋狂畫像 SAN - 1',
+                story: '私人文獻庫堆滿航海日誌與星象圖表。深處牆上掛著瘋狂油畫，描繪巨浪下無數龐大影跡從海溝伸出。'
+            },
+            {
+                name: '密斯卡托尼克分館', category: 'blue', color: '藍色・線索',
+                ring: 'border-sky-400/70 text-sky-200', file: 'IMAGES/tile_miskatonic_branch.jpg',
+                check: '智識 DC 14',
+                effect: '成功：獲銀製十字架；失敗：密室封印，當前 AP - 1',
+                story: '密斯卡托尼克大學祕密觀測站，儀器已被砸毀。隱蔽壁龕保留著用以抵抗精神干擾的十字架。'
+            },
+
+            // 綠色・醫療與回復 (2)
+            {
+                name: '鎮上診所', category: 'green', color: '綠色・醫療',
+                ring: 'border-emerald-400/70 text-emerald-200', file: 'IMAGES/tile_town_clinic.jpg',
+                check: '力量 / 智識 DC 11',
+                effect: '成功：獲醫療包；失敗：過期藥劑 HP + 1、AP - 1',
+                story: '老醫生經營的診所一片狼藉，藥盒繃帶散落一地，仔細翻找仍能找到尚未破損的醫療包。'
+            },
+            {
+                name: '聖猶達教堂', category: 'green', color: '綠色・理智',
+                ring: 'border-emerald-400/70 text-emerald-200', file: 'IMAGES/tile_st_jude_church.jpg',
+                check: '理智 DC 10',
+                effect: '成功：獲醫療包；失敗：異教低語 SAN - 1',
+                story: '哥德式石造教堂能暫時撫平精神，但牆壁縫隙間會隱隱傳來邪教徒進行褻瀆禱告時留下的異教低語。'
+            },
+
+            // 紅色・軍備與武器 (2)
+            {
+                name: '廢棄警局', category: 'red', color: '紅色・軍備',
+                ring: 'border-red-400/70 text-red-200', file: 'IMAGES/tile_abandoned_police.jpg',
+                check: '力量 DC 13',
+                effect: '成功：獲手槍；失敗：槍櫃卡死，僅獲短刀',
+                story: '鎮民最後的堡壘，門口碎裂鐵柵欄與深爪痕訴說慘烈屠戮。撬開卡死槍櫃可找到遺留槍械。'
+            },
+            {
+                name: '海盜走私窟', category: 'red', color: '紅色・軍備',
+                ring: 'border-red-400/70 text-red-200', file: 'IMAGES/tile_pirate_cove.jpg',
+                check: '力量 DC 12',
+                effect: '成功：獲手槍；失敗：弩箭陷阱 HP - 1，獲短刀',
+                story: '岩壁下海蝕洞穴，潮濕陰冷且飄散火藥與海鹽味。舊木箱藏有武器，但步道間設有弩箭陷阱。'
+            },
+
+            // 黃色・住宅區 A–I (9)
+            ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((letter) => ({
+                name: `住宅區 ${letter}`, category: 'yellow', color: '黃色・生活',
+                ring: 'border-yellow-400/70 text-yellow-200', file: `IMAGES/tile_residential_${letter.toLowerCase()}.jpg`,
+                check: '探索檢定（依事件卡／骰表）',
+                effect: '生活道具搜刮區（罐頭食品、手電筒、醫療包、抓鉤、防身短刀、破舊的盾牌等）',
+                story: `霧港鎮民遺留的破舊民居（編號 ${letter}），門窗緊閉且散發潮濕霉味，暗處可能藏有補給或未知的住宅事件。`
+            })),
+
+            // 白色・街道 1–21 (21)
+            ...Array.from({ length: 21 }, (_, i) => ({
+                name: `白色街道 ${i + 1}`, category: 'white', color: '白色・石板路',
+                ring: 'border-slate-300/60 text-slate-100', file: `IMAGES/tile_white_street_${i + 1}.jpg`,
+                check: '入門模式：空白通道；初階／進階：街道事件檢定',
+                effect: '動態探索路徑與街道事件（可能觸發泥濘中的槍械、迷霧異常、或消耗品補給）',
+                story: `連接小鎮各區域的濕冷石板街道（編號 ${i + 1}），濃霧覆蓋路面，偶爾能聽見不知從何處傳來的腳步聲。`
+            })),
+
+            // 灰色・空地 1–8 (8)
+            ...Array.from({ length: 8 }, (_, i) => ({
+                name: `灰色空地 ${i + 1}`, category: 'gray', color: '灰色・空地',
+                ring: 'border-gray-400/60 text-gray-300', file: `IMAGES/tile_gray_ground_${i + 1}.jpg`,
+                check: '無特殊檢定',
+                effect: '地圖擴展與模組化拼裝用填充板塊，可正常通行與作為戰鬥／移動緩衝區',
+                story: `被海霧與黑泥半淹沒的荒涼空地（編號 ${i + 1}），碎石與枯草之間沒有任何遮蔽物。`
+            })),
+
+            // 黑色・禁忌與聖物 (2)
+            {
+                name: '深淵洞窟', category: 'black', color: '黑色・禁忌',
+                ring: 'border-purple-400/80 text-purple-200', file: 'IMAGES/tile_abyss_cave.jpg',
+                check: '理智 DC 10（獲取深潛者血符）',
+                effect: '核心禁忌區：可獲取《深潛者血符》；集齊線索後可執行封印儀式',
+                story: '北方海蝕懸崖下的幽深洞穴，海水隨潮汐倒灌，洞壁刻滿非人類的古老幾何紋路。'
+            },
+            {
+                name: '沉沒祭壇', category: 'black', color: '黑色・禁忌',
+                ring: 'border-purple-500/80 text-purple-200', file: 'IMAGES/tile_sunken_altar.jpg',
+                check: '封印檢定（2 AP，智識 DC 15）',
+                effect: '累積 4 個低語指示物觸發《永夜吞噬》；舊日召喚物降臨與最終封印場所',
+                story: '浸沒於漆黑海水中的古老石造祭壇，低語指示物隨潮汐脈動而發光，現實在此處極度脆弱。'
+            }
+        ];
+
+        // =========================================================
+        // 4. 完整道具卡資料（18 款道具 + 1 款滿版卡背）
+        // =========================================================
+        const coreItems = [
+            { name: '醫療包', qty: '×4', category: 'consumable', type: '消耗品', note: '亞瑟起始攜帶 1 個；恢復目標調查員 HP + 1（部分效果可額外恢復 SAN）', file: 'IMAGES/01_醫療包.jpg' },
+            { name: '罐頭食品', qty: '×7', category: 'consumable', type: '消耗品', note: '生活道具搜刮；使用後 HP + 1', file: 'IMAGES/02_罐頭食品.jpg' },
+            { name: '手電筒', qty: '×5', category: 'consumable', type: '消耗品', note: '住宅區、小鎮入口；進行「探索」時 DC - 2', file: 'IMAGES/03_手電筒.jpg' },
+            { name: '防身短刀', qty: '×4', category: 'weapon', type: '武器', note: '海盜走私窟、住宅區；戰鬥傷害 + 1', file: 'IMAGES/04_防身短刀.jpg' },
+            { name: '手槍', qty: '×2', category: 'weapon', type: '槍械 / 武器', note: '廢棄警局、海盜走私窟；戰鬥傷害 + 1', file: 'IMAGES/05_手槍.jpg' },
+            { name: '抓鉤', qty: '×2', category: 'consumable', type: '消耗品', note: '住宅區、黑市走私箱；移動至鄰近區域', file: 'IMAGES/06_抓鉤.jpg' },
+            { name: '獵槍', qty: '×1', category: 'exclusive', type: '角色專屬（漢克）', note: '漢克起始裝備；攻擊距離 + 1', file: 'IMAGES/07_獵槍.jpg' },
+            { name: '禁書', qty: '×1', category: 'exclusive', type: '角色專屬（艾蓮娜）', note: '智識檢定時可耗 1 SAN 使結果 + 2（每回合一次）', file: 'IMAGES/08_禁書.jpg' },
+            { name: '詳細海圖', qty: '×1', category: 'exclusive', type: '角色專屬（安妮）', note: '每回合可預覽板塊堆頂端 1 張，選擇放回頂端或置底', file: 'IMAGES/09_詳細海圖.jpg' },
+            { name: '老舊左輪', qty: '×1', category: 'exclusive', type: '角色專屬（卡特）', note: '卡特起始裝備；提供基礎武器戰鬥支援', file: 'IMAGES/10_老舊左輪.jpg' },
+            { name: '放大鏡', qty: '×1', category: 'exclusive', type: '角色專屬（海倫）', note: '海倫起始裝備；輔助線索與文物檢定', file: 'IMAGES/11_放大鏡.jpg' },
+            { name: '鐵撬', qty: '×1', category: 'weapon', type: '近戰武器', note: '傷害 + 1，部分力量檢定可用智識 DC 取代', file: 'IMAGES/12_鐵撬.jpg' },
+            { name: '加密日誌', qty: '×1', category: 'clue', type: '關鍵線索', note: '鎮長大宅（藍格）；同區或相鄰持《星圖殘卷》攻擊舊日傷 + 2', file: 'IMAGES/13_加密日誌.jpg' },
+            { name: '星圖殘卷', qty: '×1', category: 'clue', type: '關鍵線索', note: '古老檔案館（藍格）；2 AP 智識 DC 15 封印，成功造成 4 點傷害', file: 'IMAGES/14_星圖殘卷.jpg' },
+            { name: '銀製十字架', qty: '×1', category: 'occult', type: '神秘學道具', note: '密斯卡托尼克分館（藍格）；受 SAN 傷可耗 1 HP 抵銷', file: 'IMAGES/15_銀製十字架.jpg' },
+            { name: '破舊的盾牌', qty: '×1', category: 'weapon', type: '防禦裝備', note: '住宅區（黃格）；被攻擊時可抵銷 1 點體力傷害', file: 'IMAGES/16_破舊的盾牌.jpg' },
+            { name: '深潛者血符', qty: '×1', category: 'occult', type: '神秘學文物', note: '深淵洞窟（黑格）；獲時理智 DC 10，持有戰鬥檢定 DC - 2', file: 'IMAGES/17_深潛者血符.jpg' },
+            { name: '深海誓約', qty: '×1', category: 'occult', type: '隱藏合成聖物', note: '由十字架＋血符合成；可耗 HP 抵 SAN 傷、封印 DC-4、對舊日傷 +2', file: 'IMAGES/18_深海誓約.jpg' },
+            { name: '道具卡背面', qty: '卡背', category: 'back', type: '卡背規格', note: '冷色寫實克蘇魯滿版卡背（50×50mm）', file: 'IMAGES/19_道具卡背面_滿版.jpg' }
+        ];
+
+        function renderTiles(filter = 'all') {
+            const grid = document.getElementById('hex-tiles-grid');
+            const filtered = filter === 'all' ? hexTiles : hexTiles.filter(t => t.category === filter);
+            grid.innerHTML = filtered.map(t => `
+                <div class="eldritch-card border ${t.ring} rounded-xl overflow-hidden flex flex-col shadow-md hover:scale-[1.01] transition">
+                    <div class="img-slot aspect-square w-full border-0 border-b border-dashed border-amberwarn/35">
+                        <img src="${t.file}" alt="${t.name}" class="slot-preview-img" onload="this.parentElement.classList.add('has-image');" onerror="this.remove();">
+                        <div class="slot-placeholder-content px-3">
+                            <svg class="w-8 h-8 text-amberwarn/75 mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <path d="M21 15l-5-5L5 21"></path>
+                            </svg>
+                            <span class="font-serif text-sm font-bold text-mist">${t.name}</span>
+                            <code class="mt-1 text-[10px] text-sky-300 font-mono break-all">${t.file}</code>
+                        </div>
+                        <span class="absolute top-2 left-2 z-10 text-[11px] font-bold px-2.5 py-0.5 rounded bg-abyss/90 border ${t.ring}">${t.color}</span>
+                    </div>
+                    <div class="p-4 flex flex-col gap-2 flex-1">
+                        <h3 class="font-serif text-lg font-bold text-mist">${t.name}</h3>
+                        <p class="text-xs text-sky-300"><strong>檢定：</strong>${t.check}</p>
+                        <p class="text-xs text-mist/90 leading-relaxed"><strong>內容：</strong>${t.effect}</p>
+                        <p class="text-xs text-mist/60 italic mt-auto pt-2 border-t border-mist/10">${t.story}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderItems(filter = 'all') {
+            const grid = document.getElementById('items-grid');
+            const filtered = filter === 'all' ? coreItems : coreItems.filter(i => i.category === filter);
+            grid.innerHTML = filtered.map(i => `
+                <div class="eldritch-card rounded-xl overflow-hidden flex flex-col shadow-md">
+                    <div class="img-slot aspect-square w-full border-0 border-b border-dashed border-amberwarn/35">
+                        <img src="${i.file}" alt="${i.name}" class="slot-preview-img" onload="this.parentElement.classList.add('has-image');" onerror="this.remove();">
+                        <div class="slot-placeholder-content px-3">
+                            <svg class="w-8 h-8 text-amberwarn/75 mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <rect x="4" y="4" width="16" height="16" rx="2" />
+                                <path d="M9 12h6M12 9v6" />
+                            </svg>
+                            <span class="font-serif text-sm font-bold text-mist">${i.name}</span>
+                            <code class="mt-1 text-[10px] text-sky-300 font-mono break-all">${i.file}</code>
+                        </div>
+                        <span class="absolute top-2 right-2 z-10 text-[11px] font-bold px-2 py-0.5 rounded bg-abyss/90 text-amberwarn border border-amberwarn/50">${i.qty}</span>
+                    </div>
+                    <div class="p-3.5 flex flex-col gap-1.5 flex-1">
+                        <span class="text-[11px] text-sky-300">${i.type}</span>
+                        <h3 class="font-serif text-base font-bold text-mist">${i.name}</h3>
+                        <p class="text-xs text-mist/80 leading-relaxed">${i.note}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        document.querySelectorAll('.tile-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tile-filter-btn').forEach(b => b.classList.remove('is-active'));
+                btn.classList.add('is-active');
+                renderTiles(btn.dataset.filter);
+            });
+        });
+
+        document.querySelectorAll('.item-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.item-filter-btn').forEach(b => b.classList.remove('is-active'));
+                btn.classList.add('is-active');
+                renderItems(btn.dataset.filter);
+            });
+        });
+
+        renderTiles('all');
+        renderItems('all');
+
+        // =========================================================
+        // 5. 互動式回合流程（DM AP = 4 + 玩家人數，附 1-6 人即時試算）
+        // =========================================================
+        let selectedPlayerCount = 4;
+
+        const turnPhases = {
+            1: {
+                title: 'PHASE 01｜玩家準備階段',
+                subtitle: 'Player Preparation',
+                html: () => `
+                    <ul class="space-y-2.5 text-sm sm:text-base text-mist/85 leading-relaxed">
+                        <li class="flex items-start gap-2.5"><span class="text-amberwarn mt-0.5">◆</span><span>擺放起始板塊「小鎮入口」與「中心廣場」，將地圖探索堆洗勻，厄運軌跡設定起始值 <strong>16</strong>。</span></li>
+                        <li class="flex items-start gap-2.5"><span class="text-amberwarn mt-0.5">◆</span><span>選擇難度模式（入門／初學／進階），並挑選或分配調查員角色卡與起始裝備。</span></li>
+                        <li class="flex items-start gap-2.5"><span class="text-amberwarn mt-0.5">◆</span><span>3 人以上局發放「潛伏的邪教徒」陣營身份卡（面朝下置於角色卡下），隨後宣讀抵達碼頭敘事開局。</span></li>
+                    </ul>
+                `
+            },
+            2: {
+                title: 'PHASE 02｜調查員階段（一般 3 AP／單人 5 AP）',
+                subtitle: 'Investigator Phase',
+                html: () => `
+                    <ul class="space-y-2.5 text-sm sm:text-base text-mist/85 leading-relaxed">
+                        <li class="flex items-start gap-2.5"><span class="text-amberwarn mt-0.5">◆</span><span><strong>探索（1 AP）：</strong>翻開相鄰未探索六角板塊並執行檢定；無論成敗皆標記為已探索，不可重複探索。</span></li>
+                        <li class="flex items-start gap-2.5"><span class="text-amberwarn mt-0.5">◆</span><span><strong>移動（1 AP）：</strong>沿相鄰格位移動 1 格；進入有怪物的區域將觸發交戰或逃跑判定。</span></li>
+                        <li class="flex items-start gap-2.5"><span class="text-amberwarn mt-0.5">◆</span><span><strong>戰鬥／逃跑（1 AP）：</strong>以 D20 + 屬性 + 裝備對抗怪物力量 DC；大失敗（原始 1）直接失敗並受 1 傷害。</span></li>
+                        <li class="flex items-start gap-2.5"><span class="text-amberwarn mt-0.5">◆</span><span><strong>交易（0 AP）：</strong>與同格且清醒、未發瘋的調查員自由交換道具或關鍵線索。</span></li>
+                    </ul>
+                `
+            },
+            3: {
+                title: 'PHASE 03｜神話階段（DM 行動：4 + 玩家人數 AP）',
+                subtitle: 'Mythos / DM Phase',
+                html: () => {
+                    const dmAp = 4 + selectedPlayerCount;
+                    return `
+                        <p class="text-sm sm:text-base text-mist/85 leading-relaxed mb-4">
+                            厄運值固定 <strong>-1</strong>，DM 本回合獲得 <strong class="text-amberwarn">4 + 玩家人數 AP</strong>。用於<strong>提高 DC（1 AP）</strong>、<strong>召喚陰影眷屬（2 AP）</strong>、<strong>移動怪物（1 AP）</strong>並結算溺亡者潮汐召喚與舊日降臨判定。
+                        </p>
+                        <div class="p-4 rounded-xl bg-abyss/90 border border-amberwarn/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <div class="text-xs text-mist/60 mb-2">即時試算玩家人數（1–6 人）：</div>
+                                <div class="flex flex-wrap gap-2">
+                                    ${[1, 2, 3, 4, 5, 6].map(n => `
+                                        <button type="button" data-pcount="${n}" class="dm-pcount-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${n === selectedPlayerCount ? 'bg-amberwarn text-abyss border-amberwarn' : 'bg-slateblue/60 text-mist/80 border-mist/15 hover:border-amberwarn/50'}">
+                                            ${n} 人
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <div class="text-left sm:text-right shrink-0">
+                                <div class="text-xs text-mist/60">本局 DM 行動點數</div>
+                                <div class="font-serif text-3xl font-black text-amberwarn">${dmAp} AP</div>
+                                <div class="text-[11px] text-mist/55 font-mono">4 + ${selectedPlayerCount} 人 = ${dmAp} AP</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+            4: {
+                title: 'PHASE 04｜回合結束結算',
+                subtitle: 'Turn End',
+                html: () => `
+                    <ul class="space-y-2.5 text-sm sm:text-base text-mist/85 leading-relaxed">
+                        <li class="flex items-start gap-2.5"><span class="text-amberwarn mt-0.5">◆</span><span>清空所有調查員本回合未使用的 AP，避免跨回合累積。</span></li>
+                        <li class="flex items-start gap-2.5"><span class="text-amberwarn mt-0.5">◆</span><span>確認昏迷（HP 0）與發瘋（SAN 0）狀態的持續影響。</span></li>
+                        <li class="flex items-start gap-2.5"><span class="text-amberwarn mt-0.5">◆</span><span>檢查是否滿足任何陣營結局條件；若尚未結束，則進入下一回合。</span></li>
+                    </ul>
+                `
+            }
+        };
+
+        const turnTabs = document.querySelectorAll('.turn-tab');
+        const turnDetail = document.getElementById('turnDetail');
+
+        function renderTurnPhase(phaseId) {
+            const p = turnPhases[phaseId];
+            turnDetail.innerHTML = `
+                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                    <h3 class="font-serif text-xl sm:text-2xl font-bold text-amberwarn">${p.title}</h3>
+                    <span class="text-xs uppercase tracking-widest text-mist/50">${p.subtitle}</span>
+                </div>
+                ${p.html()}
+            `;
+            turnTabs.forEach(tab => {
+                const isActive = tab.dataset.phase === String(phaseId);
+                tab.className = isActive
+                    ? 'turn-tab p-4 rounded-xl border text-left transition-all border-amberwarn bg-slateblue/95 shadow-[0_0_16px_rgba(184,152,90,0.22)]'
+                    : 'turn-tab p-4 rounded-xl border text-left transition-all border-mist/15 bg-slateblue/45 hover:border-amberwarn/55';
+            });
+            turnDetail.querySelectorAll('.dm-pcount-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedPlayerCount = Number(btn.dataset.pcount);
+                    renderTurnPhase(3);
+                });
+            });
+        }
+
+        turnTabs.forEach(tab => tab.addEventListener('click', () => renderTurnPhase(Number(tab.dataset.phase))));
+        renderTurnPhase(1);
+
+        // =========================================================
+        // 6. 厄運值軌跡互動模擬器 (16 → 0)
+        // =========================================================
+        const doomSlider = document.getElementById('doomSlider');
+        const doomValueDisplay = document.getElementById('doomValueDisplay');
+        const doomStageBadge = document.getElementById('doomStageBadge');
+        const doomDcDisplay = document.getElementById('doomDcDisplay');
+        const doomSampleDc = document.getElementById('doomSampleDc');
+        const doomTideStatus = document.getElementById('doomTideStatus');
+        const doomEventBox = document.getElementById('doomEventBox');
+
+        function updateDoomUI(val) {
+            const doom = Number(val);
+            doomValueDisplay.textContent = doom;
+            let mod = 1;
+            let stage = '16～11 深橙色 • 迷霧初生';
+            let badgeClass = 'border-orange-400/50 bg-orange-600/30 text-orange-200';
+            let tide = '尚未觸發（需 1～6）';
+            let desc = '濃霧剛籠罩霧港鎮，環境壓迫感逐步升高。建議調查員把握時間探索板塊、收集關鍵線索與基礎補給。';
+
+            if (doom <= 10 && doom >= 7) {
+                mod = 2;
+                stage = '10～7 暗黃色 • 海潮逼近';
+                badgeClass = 'border-yellow-400/50 bg-yellow-600/30 text-yellow-200';
+                tide = '警戒逼近（厄運 6 以下啟動）';
+                desc = '海浪開始拍打石板街巷，怪異低語愈發清晰。進階模式下所有檢定難度顯著提升，請謹慎分配 AP 與理智值。';
+            } else if (doom <= 6 && doom >= 1) {
+                mod = 3;
+                stage = '6～1 深緋紅 • 滿月潮汐';
+                badgeClass = 'border-red-400/55 bg-crimson/40 text-red-200';
+                tide = '已啟動：每 -1 召喚 1 隻溺亡者';
+                desc = '潮汐進入危險區間！厄運值每下降 1 點，將於相鄰區域召喚 1 隻「溺亡者」（不受一般陰影眷屬消散限制）。';
+            } else if (doom === 0) {
+                mod = 4;
+                stage = '0 鮮紅警示 • 舊日降臨';
+                badgeClass = 'border-red-300/70 bg-red-600/45 text-red-100';
+                tide = '祭壇轉化 • 舊日召喚物降臨';
+                desc = '觸發「沉沒祭壇」疊加覆蓋「深淵洞窟」（或保底指定區域，不覆蓋小鎮入口與起始板塊），被覆蓋者推擠並進行力量 DC 9 檢定；舊日召喚物正式登場！';
+            }
+
+            doomStageBadge.textContent = stage;
+            doomStageBadge.className = `px-3 py-1 rounded-full text-xs font-bold border ${badgeClass}`;
+            doomDcDisplay.textContent = `DC +${mod}`;
+            doomSampleDc.textContent = String(12 + mod);
+            doomTideStatus.textContent = tide;
+            doomEventBox.textContent = desc;
+        }
+
+        doomSlider.addEventListener('input', (e) => updateDoomUI(e.target.value));
+        updateDoomUI(doomSlider.value);
+
+        // =========================================================
+        // 7. 渲染一般【怪物 (Monsters)】1:1 正方形
+        // =========================================================
+        const monstersList = [
+            { name: '陰影眷屬', count: '×6', stat: '力量 9 / 體力 2', file: 'IMAGES/monster_shadow_thrall.jpg', desc: '攻擊造成 1 點體力傷害。短暫顯形：若未被擊殺，將於下一神話階段開始時消散。' },
+            { name: '溺亡者', count: '×6', stat: '力量 9 / 體力 3', file: 'IMAGES/monster_drowned.jpg', desc: '潮汐召喚：厄運值 1～6 時每下降 1 點於相鄰區域召喚 1 隻（不受消散限制）。' },
+            { name: '受觀察者', count: '×2', stat: '力量=角色+2', file: 'IMAGES/monster_observer.jpg', desc: '無法使用任何道具，每回合向 DM 讓渡 1 AP；攻擊造成 1 點體力傷害。' }
+        ];
+
+        document.getElementById('monstersGrid').innerHTML = monstersList.map(m => `
+            <div class="eldritch-card rounded-2xl p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h3 class="font-serif text-lg font-bold text-mist">${m.name} <span class="text-amberwarn text-sm">${m.count}</span></h3>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-abyss border border-mist/15 text-mist/75">${m.stat}</span>
+                    </div>
+                    <div class="img-slot aspect-square w-full rounded-xl mb-3">
+                        <img src="${m.file}" alt="${m.name}" class="slot-preview-img" onload="this.parentElement.classList.add('has-image');" onerror="this.remove();">
+                        <div class="slot-placeholder-content">
+                            <svg class="w-9 h-9 text-amberwarn/75 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                                <circle cx="12" cy="12" r="8" />
+                                <circle cx="9.5" cy="10.5" r="1" fill="currentColor" />
+                                <circle cx="14.5" cy="10.5" r="1" fill="currentColor" />
+                                <path d="M8.5 15c1.5-1 5.5-1 7 0" />
+                            </svg>
+                            <span class="text-xs font-bold text-amberwarn">怪物卡：${m.name}</span>
+                            <code class="mt-1 text-[10px] text-sky-300 font-mono break-all">${m.file}</code>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-xs leading-relaxed text-mist/80">${m.desc}</p>
+            </div>
+        `).join('');
+
+        // =========================================================
+        // 8. 渲染 9 位調查員【角色 (Characters)】3:4
+        // =========================================================
+        const characters = [
+            { name: '亞瑟 (Arthur)', role: '醫護', item: '醫療包 ×1', file: 'IMAGES/char_arthur.jpg', skill: '戰地急救（1 AP）：恢復相同或相鄰目標 1 HP/SAN；可耗 1 SAN 多選一項。' },
+            { name: '漢克 (Hank)', role: '刑警', item: '獵槍 ×1', file: 'IMAGES/char_hank.jpg', skill: '老練射手：用槍攻擊擲 1D6（6 額外 +2 傷害，5~2 額外 +1 傷害，1 無加成）。' },
+            { name: '艾蓮娜 (Elena)', role: '學者', item: '禁書 ×1', file: 'IMAGES/char_elena.jpg', skill: '禁忌知識（1 SAN）：線索／文物檢定失敗可重擲；封印失敗可擲 1D6 補正。' },
+            { name: '傑克 (Jack)', role: '欖球員', item: '無', file: 'IMAGES/char_jack.jpg', skill: '達陣（1 AP）：對鄰格怪物力量檢定，成功造成 1 傷害並衝入該格；失敗受 1 體力傷害。' },
+            { name: '安妮 (Annie)', role: '導遊', item: '詳細海圖 ×1', file: 'IMAGES/char_annie.jpg', skill: '迷霧直覺（1 SAN）：探索不消耗 AP（每回合限一次）。' },
+            { name: '鮑勃 (Bob)', role: '傭兵', item: '無', file: 'IMAGES/char_bob.jpg', skill: '直覺派：禁用槍械／神秘學道具，近戰傷害 +1；可耗 2 HP 抵銷 1 SAN 傷害。' },
+            { name: '海倫 (Helen)', role: '民俗學家', item: '放大鏡 ×1', file: 'IMAGES/char_helen.jpg', skill: '古籍破解（1 AP）：線索與文物區域檢定可擲兩次骰子取高者。' },
+            { name: '卡特 (Carter)', role: '犯人', item: '老舊左輪 ×1', file: 'IMAGES/char_carter.jpg', skill: '精神病：免費免疫發瘋與邪教轉化，造成／受到傷害 +1，可耗 SAN 補充 HP。' },
+            { name: '弗里曼 / D級人員', role: '備用／入門', item: '鐵撬 ×1（弗里曼）', file: 'IMAGES/char_freeman.jpg', skill: '弗里曼具備物理學聖劍與 H.E.V 回復；入門模式亦可改用無加成的 D 級人員。' }
+        ];
+
+        document.getElementById('characterGrid').innerHTML = characters.map(c => `
+            <div class="eldritch-card rounded-2xl overflow-hidden flex flex-col justify-between">
+                <div class="img-slot aspect-[3/4] w-full border-0 border-b border-dashed border-amberwarn/45">
+                    <img src="${c.file}" alt="${c.name} 立繪" class="slot-preview-img" onload="this.parentElement.classList.add('has-image');" onerror="this.remove();">
+                    <div class="slot-placeholder-content">
+                        <svg class="w-12 h-12 text-mist/45 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                            <circle cx="12" cy="8" r="4" />
+                            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+                        </svg>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slateblue/90 border border-amberwarn/45 text-amberwarn">角色立繪（3:4）</span>
+                        <code class="mt-2 text-[10px] text-sky-300 font-mono">${c.file}</code>
+                    </div>
+                    <div class="char-portrait-fade absolute inset-0"></div>
+                </div>
+                <div class="p-5 flex-1 flex flex-col justify-between bg-[#0a1622]/95">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <h3 class="font-serif text-lg font-bold text-mist">${c.name}</h3>
+                            <span class="text-[11px] px-2 py-0.5 rounded bg-amberwarn/15 text-amberwarn border border-amberwarn/35 shrink-0">${c.role}</span>
+                        </div>
+                        <p class="text-xs text-sky-200/90 mb-2"><strong>起始裝備：</strong>${c.item}</p>
+                        <p class="text-xs sm:text-sm leading-relaxed text-mist/85">${c.skill}</p>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        // =========================================================
+        // 9. 渲染 8 大多元結局手風琴 +【結局 CG (16:9)】
+        // =========================================================
+        const endings = [
+            { badge: '調查員陣營 1/3', badgeClass: 'bg-amberwarn/25 text-amberwarn border-amberwarn/55', title: '《微光重現》The Fading Fog', cg: 'IMAGES/ending_01_fading_fog.jpeg', cond: '無調查員體力歸零，集齊《加密日誌》與《星圖殘卷》，於厄運值 ≥ 4 時在「深淵洞窟」完成特殊封印檢定。', text: '調查員們趕在滿月潮汐頂峰降臨之前，拼湊出星圖與日誌中的古老解咒儀式。深淵洞窟內散發出璀璨而神聖的光芒，將湧動的黑泥與海溝低語徹底淨化。隨著符文陣的啟動，籠罩霧港鎮多日的冰冷濃霧迅速退去，久違的曙光灑落海面。雖然鎮民已無法尋回，但舊日的威脅被徹底扼殺在萌芽之中，世界暫時重獲和平。' },
+            { badge: '調查員陣營 2/3', badgeClass: 'bg-sky-500/20 text-sky-200 border-sky-400/45', title: '《血祭終結》The Sealed Abyss', cg: 'IMAGES/ending_02_sealed_abyss.jpeg', cond: '集齊 2 個藍色線索，並於「沉沒祭壇」成功進行封印檢定。', text: '踏上浮出海面的沉沒祭壇，調查員們頂著強大的精神威壓，將線索中的封印咒文刻入祭壇核心。強烈的能量爆發伴隨著沉悶的巨響，異教徒建造的邪惡祭壇崩塌崩裂，滔天巨浪將召喚儀式徹底淹沒。調查員們雖帶著滿身傷痕與創傷，但成功阻止了舊日支配者的親臨。' },
+            { badge: '調查員陣營 3/3', badgeClass: 'bg-mist/15 text-mist border-mist/35', title: '《逃離陰影》Escape from Fogport', cg: 'IMAGES/ending_03_escape_fogport.jpeg', cond: '擊殺降臨的舊日召喚物，或在低語指示物 < 4 時，清醒且存活的調查員全員撤退至「小鎮入口」。', text: '舊日召喚物的龐大軀體在狂暴中肆虐，或是沉沒祭壇的威壓已無法阻擋。調查員們意識到封印已無可能，只能在萬分危急下朝著小鎮邊緣瘋狂狂奔。當他們終於衝出濃霧、踏上聯外道路時，身後的霧港鎮已徹底被漆黑的海水與濃霧吞噬。他們保住了性命，但噩夢般的低語將終生縈繞在他們的腦海深處。' },
+            { badge: '潛伏邪教徒 1/4', badgeClass: 'bg-amberwarn/15 text-amberwarn border-amberwarn/45', title: '《最後的救贖》The Redemptive Sacrifice', cg: 'IMAGES/ending_04_redemptive.jpeg', cond: '邪教徒主動選擇【最後的贖罪】，擊退怪物並阻擋舊日，隨調查員成功封印或逃脫。', text: '在舊日召喚物降臨的瞬間，隱藏的邪教徒血脈在他的血管中沸騰。然而在人性與瘋狂的抉擇中，他選擇了背叛同族。他轉化為舊日操控物，卻用盡最後的精神意志將利刃揮向了昔日的崇拜物或為調查員阻擋致命一擊。當調查員們成功遠遁時，他獨自留在了坍塌的祭壇上，以自己的生命完成了對人性的最後贖罪。' },
+            { badge: '潛伏邪教徒 2/4', badgeClass: 'bg-crimson/35 text-red-200 border-crimson/65', title: '《深淵的狂歡》The Dark Feast', cg: 'IMAGES/ending_05_dark_feast.jpeg', cond: '邪教徒選擇【血祭深淵】（或於厄運 ≤ 3 理智歸零強制轉化），配合 DM 全滅所有調查員。', text: '理智崩潰或慾望驅使下，潛伏者徹底撕下了偽裝。他的雙眼染上幽藍的光芒，肉體轉化為舊日支配者的傀儡，將昔日同伴一個接一個地推向血祭的死角。隨著最後一名調查員倒在血泊中，墮落者跪倒在沉沒祭壇前，張開雙臂迎接著主的降臨與新世界秩序的誕生。' },
+            { badge: '潛伏邪教徒 3/4', badgeClass: 'bg-crimson/20 text-red-300 border-crimson/45', title: '《墮落者的代價》Lost in the Mist', cg: 'IMAGES/ending_06_lost_in_mist.jpeg', cond: '選擇完全墮落卻未積極行動，召喚失敗後被舊日直接吞噬。', text: '選擇【完全墮落】後未積極執行破壞或協助邪神的行動，召喚失敗後，被降臨的舊日支配者視為無用之物直接吞噬。' },
+            { badge: '潛伏邪教徒 4/4', badgeClass: 'bg-red-950/70 text-red-300 border-red-700/65', title: '《無差別獻祭》The Hollow Offering', cg: 'IMAGES/ending_07_hollow_offering.jpeg', cond: '所有調查員（包含潛伏的邪教徒）全滅，體力或理智歸零遭到獻祭。', text: '邪教徒以為自己能成為新世界的寵兒，但在舊日支配者的眼中，凡人皆為螻蟻。調查員與信徒的鮮血交織在一起，共同染紅了沉沒祭壇。舊日召喚物踏過所有人的屍骸，在無人的廢墟中發出冰冷的低鳴。' },
+            { badge: '舊日支配者勝利', badgeClass: 'bg-crimson/40 text-red-200 border-crimson/70', title: '《永夜吞噬》The Awakening', cg: 'IMAGES/ending_08_awakening.jpeg', cond: '舊日召喚物降臨後，沉沒祭壇上的「低語指示物」累積滿 4 個。', text: '沉沒祭壇上的海星與符文迸發出令人瘋狂的紫黑色光芒。累積的四重低語轉化為穿透靈魂的咆哮，漆黑的海水與濃霧如滔天巨浪般將整座霧港鎮完全吞沒。舊日支配者徹底復甦，霧港鎮從地圖上永久抹去，瘋狂與混沌開始向著整個世界蔓延⋯⋯' }
+        ];
+
+        document.getElementById('endingsAccordion').innerHTML = endings.map((e, idx) => `
+            <div class="accordion-item eldritch-card rounded-xl overflow-hidden ${idx === 0 ? 'active' : ''}">
+                <button type="button" class="accordion-trigger w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slateblue/45 transition-colors">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${e.badgeClass}">${e.badge}</span>
+                        <span class="font-serif text-lg font-bold text-mist">${e.title}</span>
+                    </div>
+                    <svg class="accordion-icon w-5 h-5 text-mist/60 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <div class="accordion-content">
+                    <div class="px-5 pb-5 pt-3 border-t border-mist/10 grid sm:grid-cols-5 gap-4 items-center">
+                        <div class="sm:col-span-2 img-slot aspect-video w-full rounded-xl">
+                            <img src="${e.cg}" alt="${e.title} 結局 CG" class="slot-preview-img" onload="this.parentElement.classList.add('has-image');" onerror="this.remove();">
+                            <div class="slot-placeholder-content">
+                                <svg class="w-8 h-8 text-amberwarn/80 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                                    <circle cx="8" cy="10" r="1.5" />
+                                    <path d="M22 15l-5-5-9 9" />
+                                </svg>
+                                <span class="text-[11px] font-bold text-amberwarn">結局 CG（16:9）</span>
+                                <code class="mt-1 text-[10px] text-sky-300 font-mono break-all">${e.cg}</code>
+                            </div>
+                        </div>
+                        <div class="sm:col-span-3 space-y-2 text-sm">
+                            <p class="text-amberwarn/95"><strong>觸發條件：</strong>${e.cond}</p>
+                            <p class="text-mist/85 leading-relaxed">${e.text}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        document.querySelectorAll('.accordion-trigger').forEach(btn => {
+            btn.addEventListener('click', () => btn.parentElement.classList.toggle('active'));
+        });
+    </script>
+</body>
+</html>
