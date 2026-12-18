@@ -509,7 +509,7 @@
                 <p class="mt-3 text-sm text-mist/60 tracking-widest uppercase">Modes &amp; Core Golden Rules</p>
             </div>
 
-            <!-- 三模式比較表 -->
+            /*<!-- 三模式比較表 -->
             <div class="eldritch-card rounded-2xl overflow-x-auto mb-8">
                 <table class="w-full text-left border-collapse text-sm">
                     <thead>
@@ -541,8 +541,52 @@
                         </tr>
                     </tbody>
                 </table>
-            </div>
+            </div>*/
+<!-- 三模式比較表（固定寬度 + 手機直式可左右拖拉） -->
+<div class="mb-8">
+    <!-- 手機版專用滑動提示（電腦版自動隱藏） -->
+    <p class="sm:hidden text-xs text-amberwarn/90 mb-2 flex items-center gap-1.5">
+        <span>↔</span> 左右滑動表格可查看完整難度說明
+    </p>
 
+    <!-- 外層捲動容器：overflow-x-auto 搭配觸控平滑捲動 -->
+    <div class="eldritch-card rounded-2xl overflow-x-auto w-full" style="-webkit-overflow-scrolling: touch;">
+        <!-- 表格固定最小寬度 min-w-[680px]，避免在手機上被強行壓縮走位 -->
+        <table class="w-full min-w-[680px] table-fixed text-left border-collapse text-sm">
+            <thead>
+                <tr class="bg-slateblue/90 border-b border-amberwarn/35 text-amberwarn font-serif">
+                    <th class="w-[155px] px-4 py-3.5 whitespace-nowrap">難度等級</th>
+                    <th class="w-[155px] px-4 py-3.5 whitespace-nowrap">角色選擇</th>
+                    <th class="w-[190px] px-4 py-3.5 whitespace-nowrap">檢定公式</th>
+                    <th class="w-[180px] px-4 py-3.5 whitespace-nowrap">特殊規則說明</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-mist/10 text-mist/85">
+                <tr class="hover:bg-slateblue/30">
+                    <td class="px-4 py-4 font-bold text-mist whitespace-nowrap">入門模式 (Beginner)</td>
+                    <td class="px-4 py-4 whitespace-nowrap">限用 D 級人員</td>
+                    <td class="px-4 py-4 font-mono text-xs text-sky-300 whitespace-nowrap">D20 &gt; 基底 DC</td>
+                    <td class="px-4 py-4 leading-relaxed">無角色加成；白色街道簡化為一般空格，適合新手快速熟悉流程。</td>
+                </tr>
+                <tr class="hover:bg-slateblue/30">
+                    <td class="px-4 py-4 font-bold text-sky-200 whitespace-nowrap">初學模式 (Standard)</td>
+                    <td class="px-4 py-4 whitespace-nowrap">自由選擇正式調查員</td>
+                    <td class="px-4 py-4 font-mono text-xs text-sky-300 whitespace-nowrap">D20 + 屬性 + 裝備 &gt; 基底 DC</td>
+                    <td class="px-4 py-4 leading-relaxed">啟用角色能力與天賦技能，無視厄運動態 DC 加成。</td>
+                </tr>
+                <tr class="hover:bg-slateblue/30">
+                    <td class="px-4 py-4 font-bold text-amberwarn whitespace-nowrap">進階模式 (Expert)</td>
+                    <td class="px-4 py-4 whitespace-nowrap">自由選擇正式調查員</td>
+                    <td class="px-4 py-4 font-mono text-xs text-amberwarn whitespace-nowrap">D20 + 屬性 + 裝備 &gt; 基底 DC + 厄運修正</td>
+                    <td class="px-4 py-4 leading-relaxed">完整體驗！開啟厄運連動 DC 修正與潮汐召喚溺亡者機制。</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+            
             <div class="grid md:grid-cols-3 gap-5">
                 <div class="eldritch-card rounded-2xl p-6 space-y-2">
                     <h3 class="font-serif text-lg font-bold text-amberwarn">🎲 檢定公式與等於失敗</h3>
